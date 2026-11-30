@@ -7,6 +7,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -24,8 +29,12 @@ import tacos.Ingredient.Type;
 import tacos.data.IngredientRepository;
 import tacos.data.OrderRepository;
 import tacos.web.DesignTacoController;
+import tacos.data.UserRepository;
+import tacos.security.SecurityConfig;
 
 @WebMvcTest(DesignTacoController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(username = "testuser", roles = "USER")
 public class DesignTacoControllerTest {
 
   @Autowired
@@ -40,6 +49,9 @@ public class DesignTacoControllerTest {
 
   @MockitoBean
   private OrderRepository orderRepository;
+
+  @MockitoBean
+  private UserRepository userRepository;
 
   @BeforeEach
   public void setup() {
@@ -77,7 +89,8 @@ public class DesignTacoControllerTest {
 
   @Test
   public void testShowDesignForm() throws Exception {
-    mockMvc.perform(get("/design"))
+    mockMvc.perform(get("/design")
+        .with(user("testuser").roles("USER")))
         .andExpect(status().isOk())
         .andExpect(view().name("design"))
         .andExpect(model().attribute("wrap", ingredients.subList(0, 2)))
@@ -90,7 +103,9 @@ public class DesignTacoControllerTest {
   @Test
   public void processTaco() throws Exception {
     mockMvc.perform(post("/design")
+        .with(user("testuser").roles("USER"))
         .content("name=Test+Taco&ingredients=FLTO,GRBF,CHED")
+        .with(csrf())
         .contentType(MediaType.APPLICATION_FORM_URLENCODED))
         .andExpect(status().is3xxRedirection())
         .andExpect(header().stringValues("Location", "/cart"));

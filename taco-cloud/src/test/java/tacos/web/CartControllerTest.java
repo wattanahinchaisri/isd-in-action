@@ -10,6 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -25,8 +30,14 @@ import tacos.Ingredient;
 import tacos.Ingredient.Type;
 import tacos.Taco;
 import tacos.TacoOrder;
+import tacos.User;
+import tacos.data.UserRepository;
+import tacos.security.SecurityConfig;
+
 
 @WebMvcTest(CartController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(username = "testuser", roles = "USER")
 public class CartControllerTest {
 
   @Autowired
@@ -34,6 +45,9 @@ public class CartControllerTest {
 
   @MockitoBean
   private IngredientRepository ingredientRepository;
+
+  @MockitoBean
+  private UserRepository userRepository;
 
   private TacoOrder populatedOrder;
 
@@ -56,9 +70,12 @@ public class CartControllerTest {
     populatedOrder.addTaco(taco2);
   }
 
+  User testUser = new User("testuser", "pw", "Test User", "Street", "City", "ST", "12345", "123456");
+
   @Test
   public void showCart_EmptyOrder() throws Exception {
-    mockMvc.perform(get("/cart"))
+    mockMvc.perform(get("/cart")
+        .with(user(testUser)))
         .andExpect(status().isOk())
         .andExpect(view().name("cart"))
         .andExpect(model().attributeExists("tacoOrder"))
@@ -68,7 +85,8 @@ public class CartControllerTest {
   @Test
   public void showCart_WithTacosInSession() throws Exception {
     mockMvc.perform(get("/cart")
-            .sessionAttr("tacoOrder", populatedOrder))
+        .with(user(testUser))
+        .sessionAttr("tacoOrder", populatedOrder))
         .andExpect(status().isOk())
         .andExpect(view().name("cart"))
         .andExpect(content().string(containsString("Classic Beef Taco")))
@@ -79,6 +97,8 @@ public class CartControllerTest {
   @Test
   public void removeTaco_ValidIndex() throws Exception {
     mockMvc.perform(post("/cart/remove")
+            .with(user(testUser))
+            .with(csrf())
             .param("index", "0")
             .sessionAttr("tacoOrder", populatedOrder))
         .andExpect(status().is3xxRedirection())
@@ -92,6 +112,8 @@ public class CartControllerTest {
   @Test
   public void removeTaco_OutOfBoundsIndex() throws Exception {
     mockMvc.perform(post("/cart/remove")
+            .with(user(testUser))
+            .with(csrf())
             .param("index", "99")
             .sessionAttr("tacoOrder", populatedOrder))
         .andExpect(status().is3xxRedirection())
