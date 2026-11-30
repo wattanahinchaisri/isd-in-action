@@ -2,3 +2,16 @@ spring:
   datasource:
     generate-unique-name: false
     name: tacocloud
+server:
+  port: 8080
+
+logging:
+  level:
+    root: INFO
+    tacos: INFO
+    "[org.springframework.security]": INFO
+    "[org.springframework.web]": INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/taco-cloud.log
