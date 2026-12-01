@@ -203,3 +203,53 @@ sequenceDiagram
         View-->>Browser: Display home page ("Welcome to...")
     end
 ```
+
+## Git repository workflow process
+
+```mermaid
+%%{init: {
+  'theme': 'default',
+  'sequence': {
+    'actorFontSize': 28,
+    'messageFontSize': 28,
+    'noteFontSize': 28,
+    'width': 220,
+    'height': 65,
+    'boxMargin': 15
+  }
+}}%%
+sequenceDiagram
+    autonumber
+    actor Teacher as อาจารย์ (Teacher)
+    participant Upstream as GitHub อาจารย์<br/>(hanattaw/isd-in-action)<br/>[upstream]
+    participant Origin as GitHub นักเรียน<br/>(student/isd-in-action)<br/>[origin]
+    participant Local as เครื่องของนักเรียน<br/>(Local Repository)
+    actor Student as นักเรียน (Student)
+
+    Note over Teacher, Student: ช่วงที่ 1: เริ่มต้นโปรเจกต์ พัฒนา Feature และเคลียร์ Branch
+    Teacher->>Upstream: 1. Deploy / Push code เริ่มต้น (branch: main)
+    Student->>Upstream: 2. กด Fork repository
+    Upstream-->>Origin: คัดลอก repository ไปยังบัญชีนักเรียน (branch: main)
+    Student->>Origin: 3. git clone (คัดลอกโปรเจกต์ลงเครื่อง)
+    Origin-->>Local: สร้าง Local Repo (ตั้งค่า remote: origin)
+    
+    Student->>Local: 4. สร้างและย้ายไปที่ feature branch<br/>(git checkout -b feature/name)
+    Note right of Student: พัฒนาโค้ดและ commit งาน<br/>ใน feature branch
+    Student->>Local: 5. กลับไปที่ branch main และรวมโค้ด<br/>(git checkout main && git merge feature/name)
+    Student->>Local: 6. ลบ feature branch ที่ merge แล้วออกจากเครื่อง<br/>(git branch -d feature/name)
+    Student->>Origin: 7. git push origin main
+
+    Note over Teacher, Student: ช่วงที่ 2: อาจารย์อัปเดตโค้ดใหม่ และนักเรียนดึงโค้ดมาทำงานต่อ
+    Teacher->>Upstream: 8. เพิ่มโค้ดใหม่เข้า branch main
+    
+    rect rgb(240, 248, 255)
+        Note over Local, Student: การซิงค์โค้ดจากอาจารย์ (Upstream Sync)
+        Student->>Local: 9. เพิ่มลิงก์ repo อาจารย์ (ทำครั้งเดียว)<br/>git remote add upstream https://github.com/hanattaw/isd-in-action.git
+        Student->>Local: 10. ตรวจสอบว่าอยู่ที่ branch main (git checkout main)
+        Student->>Upstream: 11. ดึงโค้ดล่าสุดจากอาจารย์ (git pull upstream main)
+        Upstream-->>Local: อัปเดต branch main ในเครื่องให้เป็นปัจจุบัน
+        Student->>Origin: 12. (แนะนำ) อัปเดต GitHub ของตัวเองด้วย<br/>(git push origin main)
+    end
+
+    Student->>Local: 13. สร้าง feature branch ใหม่เพื่อทำงานต่อ<br/>(git checkout -b feature/next-task)
+```
